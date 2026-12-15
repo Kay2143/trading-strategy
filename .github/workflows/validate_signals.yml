@@ -1,0 +1,33 @@
+# 연구용 신호 검증. 텔레그램을 보내지 않고 저장소에 아무것도 커밋하지 않음.
+# 결과는 Actions 실행 화면의 Artifacts(signal-validation)에 남음.
+name: Signal Validation (research only)
+
+on:
+  push:
+    branches: [signal-validation]
+    paths: [validate_signals.py, .github/workflows/validate_signals.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install -r requirements.txt
+
+      - run: python validate_signals.py --top-n 300 --start 2012-01-01 --out validation_output
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signal-validation
+          path: validation_output/
