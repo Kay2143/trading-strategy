@@ -43,7 +43,7 @@ LEDGER_COLUMNS = [
 def _read_ledger() -> pd.DataFrame:
     if not LEDGER_PATH.exists():
         return pd.DataFrame(columns=LEDGER_COLUMNS)
-    ledger = pd.read_csv(LEDGER_PATH, dtype={"code": str})
+    ledger = pd.read_csv(LEDGER_PATH, dtype={"code": str, "evaluated_date": "object"})
     for column in LEDGER_COLUMNS:
         if column not in ledger:
             ledger[column] = pd.NA
