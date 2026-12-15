@@ -237,14 +237,23 @@ def add_vs_universe(events: pd.DataFrame, day_base: dict) -> pd.DataFrame:
 # ---------------------------------------------------------------- 실제 발송 기록
 
 def evaluate_live(picks: pd.DataFrame, frames: dict, bench: pd.DataFrame, date_col: str,
-                  cat_col: str | None) -> tuple[pd.DataFrame, dict]:
+                  cat_col: str | None, signal_is_prev_day: bool = False) -> tuple[pd.DataFrame, dict]:
+    """signal_is_prev_day: 옛 스윙 스크리너는 장중(한국시간 오전~오후)에 돌면서 미완성 당일 봉을 빼고
+    전 거래일 종가로 판단했음. 그래서 기록 날짜의 '전 거래일'이 신호일이고, 다음 날(=기록 날짜) 시가에 진입."""
     rows = []
     price_match = []
     for _, r in picks.iterrows():
         code = str(r["code"]).zfill(6)
         f = frames.get(code)
         d = pd.Timestamp(r[date_col]).normalize()
-        if f is None or d not in f.index:
+        if f is None:
+            continue
+        if signal_is_prev_day:
+            before = f.index[f.index < d]
+            if len(before) == 0:
+                continue
+            d = before[-1]
+        if d not in f.index:
             continue
         rec = {"date": d, "code": code, "cat": r[cat_col] if cat_col else "엄격 후보"}
         for h in HORIZONS:
@@ -382,7 +391,7 @@ def main():
 
     def live_fn(day_base):
         live = ["## 실제로 받은 후보의 성과 (2026년 9월 이후, 생존 편향 없음)\n"]
-        ev_p, info_p = evaluate_live(picks, frames, bench, "pick_date", "category")
+        ev_p, info_p = evaluate_live(picks, frames, bench, "pick_date", "category", signal_is_prev_day=True)
         if not ev_p.empty:
             ev_p = add_vs_universe(ev_p, day_base)
             saved["picks"] = ev_p
