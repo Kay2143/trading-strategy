@@ -19,8 +19,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -r requirements.txt pykrx lxml html5lib pyarrow
-      - run: python research_v2/run.py
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: research_cache
+          key: research-cache-v1-${{ github.run_id }}
+          restore-keys: research-cache-v1-
+      - run: python research_v2/run.py --pool 600 --workers 12
       - uses: actions/upload-artifact@v4
         if: always()
         with:
